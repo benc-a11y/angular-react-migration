@@ -2,13 +2,7 @@ import angular from 'angular';
 import ReactDOM from 'react-dom';
 import React from 'react';
 import { mapValues } from 'lodash';
-
-function render(element, Component, props) {
-    ReactDOM.render(
-        <Component { ...props } />,
-        element,
-    );
-}
+import ServiceProvider from '../ServiceProvider';
 
 function toBindings(propTypes) {
     return mapValues(propTypes, () => '<');
@@ -30,7 +24,14 @@ export function reactToAngularComponent(Component) {
     return {
         bindings: toBindings(propTypes),
         controller: /*@ngInject*/ function controller($scope, $element) {
-            this.$onChanges = () => render($element[0], Component, toProps(propTypes, this));
+            this.$onChanges = () => {
+                const WrappedComponent = (
+                    <ServiceProvider>
+                        <Component { ...toProps(propTypes, this) } />
+                    </ServiceProvider>
+                );
+                ReactDOM.render(WrappedComponent, $element[0]);
+            };
             this.$onDestroy = () => ReactDOM.unmountComponentAtNode($element[0]);
         },
     };
